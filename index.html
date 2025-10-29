@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Audio Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .char-count {
+            text-align: right;
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .audio-player {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+        }
+
+        .audio-player.active {
+            display: block;
+        }
+
+        .player-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-btn.play-pause {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.1s;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            color: #555;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .download-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.6);
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            font-size: 1em;
+            padding: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 25px;
+            }
+
+            .controls {
+                gap: 10px;
+            }
+
+            .control-btn {
+                width: 45px;
+                height: 45px;
+            }
+
+            .control-btn.play-pause {
+                width: 60px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Text to Audio Generator</h1>
+        </div>
+
+        <div class="content">
+            <div class="form-group">
+                <label for="language">Select Language</label>
+                <select id="language">
+                    <option value="te-IN-MohanNeural">Telugu (తెలుగు)</option>
+                    <option value="hi-IN-MadhurNeural">Hindi (हिन्दी)</option>
+                    <option value="en-US-JennyNeural">English (US)</option>
+                    <option value="en-GB-LibbyNeural">English (UK)</option>
+                    <option value="ta-IN-PallaviNeural">Tamil (தமிழ்)</option>
+                    <option value="kn-IN-GaganNeural">Kannada (ಕನ್ನಡ)</option>
+                    <option value="ml-IN-MidhunNeural">Malayalam (മലയാളം)</option>
+                    <option value="mr-IN-ManoharNeural">Marathi (मराठी)</option>
+                    <option value="bn-IN-BashkarNeural">Bengali (বাংলা)</option>
+                    <option value="gu-IN-NiranjanNeural">Gujarati (ગુજરાતી)</option>
+                    <option value="es-MX-DaliaNeural">Spanish (Español)</option>
+                    <option value="fr-FR-DeniseNeural">French (Français)</option>
+                    <option value="de-DE-KatjaNeural">German (Deutsch)</option>
+                    <option value="ja-JP-NanamiNeural">Japanese (日本語)</option>
+                    <option value="ko-KR-SunHiNeural">Korean (한국어)</option>
+                    <option value="zh-CN-XiaoxiaoNeural">Chinese Simplified (简体中文)</option>
+                    <option value="ru-RU-SvetlanaNeural">Russian (Русский)</option>
+                    <option value="ar-SA-ZariyahNeural">Arabic (العربية)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="voice">Select Voice (Note: Voice selection is now tied to Language)</label>
+                <select id="voice">
+                    <option value="default">Default Voice</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="style">Select Speaking Style (Note: API may not support all styles)</label>
+                <select id="style">
+                    <option value="normal">Normal</option>
+                    <option value="professional">Professional</option>
+                    <option value="comedy">Comedy</option>
+                    <option value="stylish">Stylish</option>
+                    <option value="story">Story Telling</option>
+                    <option value="news">News Anchor</option>
+                    <option value="casual">Casual Chat</option>
+                    <option value="dramatic">Dramatic</option>
+                    <option value="romantic">Romantic</option>
+                    <option value="motivational">Motivational</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="text">Enter Text (up to 10,000 characters)</label>
+                <textarea id="text" placeholder="Type or paste your text here..."></textarea>
+                <div class="char-count"><span id="charCount">0</span> / 10,000 characters</div>
+            </div>
+
+            <button class="generate-btn" id="generateBtn">Generate Audio</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 15px; color: #667eea; font-weight: 600;">Generating audio...</p>
+            </div>
+
+            <div class="audio-player" id="audioPlayer">
+                <div class="player-title">Audio Player</div>
+                
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="time-display">
+                    <span id="currentTime">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+
+                <div class="controls">
+                    <button class="control-btn" id="rewindBtn" title="Rewind 10 seconds">Rewind</button>
+                    <button class="control-btn play-pause" id="playPauseBtn" title="Play/Pause">Play</button>
+                    <button class="control-btn" id="forwardBtn" title="Forward 10 seconds">Forward</button>
+                </div>
+
+                <button class="download-btn" id="downloadBtn">Download Audio</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Developed by Teja</p>
+    </div>
+
+    <audio id="audio" style="display: none;"></audio>
+
+    <script>
+        const text = document.getElementById('text');
+        const charCount = document.getElementById('charCount');
+        const language = document.getElementById('language');
+        const voiceSelect = document.getElementById('voice');
+        const styleSelect = document.getElementById('style');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audio = document.getElementById('audio');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const rewindBtn = document.getElementById('rewindBtn');
+        const forwardBtn = document.getElementById('forwardBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const currentTime = document.getElementById('currentTime');
+        const duration = document.getElementById('duration');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let audioBlob = null;
+
+        text.addEventListener('input', () => {
+            const length = text.value.length;
+            charCount.textContent = length;
+            
+            if (length > 10000) {
+                text.value = text.value.substring(0, 10000);
+                charCount.textContent = '10000';
+            }
+        });
+
+        generateBtn.addEventListener('click', async () => {
+            const textValue = text.value.trim();
+            
+            if (!textValue) {
+                alert('Please enter some text to convert!');
+                return;
+            }
+
+            loading.classList.add('active');
+            generateBtn.disabled = true;
+            audioPlayer.classList.remove('active');
+            
+            // The selected voice from the language dropdown IS the voice for the API
+            const selectedVoice = language.value; 
+            const API_URL = `https://convertidor-impaciente-de-microsoft.vercel.app/api/tts?voice=${selectedVoice}&text=${encodeURIComponent(textValue)}`;
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'API request failed');
+                }
+                
+                audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                audio.src = audioUrl;
+
+                audioPlayer.classList.add('active');
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Sorry, there was an error generating the audio: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+                generateBtn.disabled = false;
+            }
+        });
+
+        playPauseBtn.addEventListener('click', () => {
+            if (audio.paused) {
+                audio.play();
+                playPauseBtn.textContent = 'Pause';
+            } else {
+                audio.pause();
+                playPauseBtn.textContent = 'Play';
+            }
+        });
+
+        rewindBtn.addEventListener('click', () => {
+            audio.currentTime = Math.max(0, audio.currentTime - 10);
+        });
+
+        forwardBtn.addEventListener('click', () => {
+            audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            const progress = (audio.currentTime / audio.duration) * 100;
+            progressBar.style.width = progress + '%';
+            currentTime.textContent = formatTime(audio.currentTime);
+        });
+
+        audio.addEventListener('loadedmetadata', () => {
+            duration.textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener('ended', () => {
+            playPauseBtn.textContent = 'Play';
+            progressBar.style.width = '0%';
+            audio.currentTime = 0;
+        });
+
+        progressContainer.addEventListener('click', (e) => {
+            const rect = progressContainer.getBoundingClientRect();
+            const percent = (e.clientX - rect.left) / rect.width;
+            audio.currentTime = percent * audio.duration;
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (audioBlob) {
+                const url = URL.createObjectURL(audioBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'generated-audio.mp3';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        });
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+    </script>
+</body>
+</html>
